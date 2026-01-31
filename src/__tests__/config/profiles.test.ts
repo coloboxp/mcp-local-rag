@@ -22,6 +22,8 @@ describe('profiles config', () => {
             dbPath: './lancedb-bge/',
             maxFileSize: '209715200',
             hybridWeight: 0.7,
+            device: 'cuda',
+            dtype: 'fp16',
           },
         },
         null,
@@ -51,6 +53,8 @@ describe('profiles config', () => {
     expect(selected).toBeTruthy()
     expect(selected?.profile.maxFileSize).toBe(209715200)
     expect(selected?.profile.hybridWeight).toBe(0.7)
+    expect(selected?.profile.device).toBe('cuda')
+    expect(selected?.profile.dtype).toBe('fp16')
   })
 
   it('throws for missing profile', () => {

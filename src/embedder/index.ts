@@ -16,6 +16,10 @@ export interface EmbedderConfig {
   batchSize: number
   /** Model cache directory */
   cacheDir: string
+  /** Device selection (e.g., cpu, cuda, dml, webgpu, auto) */
+  device?: string
+  /** Data type / quantization (e.g., fp32, fp16, q8) */
+  dtype?: string
 }
 
 // ============================================
@@ -72,8 +76,21 @@ export class Embedder {
 
       console.error(`Embedder: Setting cache directory to "${this.config.cacheDir}"`)
       console.error(`Embedder: Loading model "${this.config.modelPath}"...`)
+      if (this.config.device) {
+        console.error(`Embedder: Using device "${this.config.device}"`)
+      }
+      if (this.config.dtype) {
+        console.error(`Embedder: Using dtype "${this.config.dtype}"`)
+      }
+      const options: Record<string, unknown> = {}
+      if (this.config.device) {
+        options['device'] = this.config.device
+      }
+      if (this.config.dtype) {
+        options['dtype'] = this.config.dtype
+      }
       // Use type assertion to avoid TS2590 (union type too complex with @types/jsdom)
-      this.model = await pipeline('feature-extraction', this.config.modelPath)
+      this.model = await pipeline('feature-extraction', this.config.modelPath, options)
       console.error('Embedder: Model loaded successfully')
     } catch (error) {
       throw new EmbeddingError(

@@ -7,6 +7,8 @@ export interface RagProfile {
   modelName?: string
   cacheDir?: string
   baseDir?: string
+  device?: string
+  dtype?: string
   maxFileSize?: number
   maxDistance?: number
   grouping?: GroupingMode
@@ -72,6 +74,8 @@ function normalizeProfile(value: unknown, profileName: string): RagProfile | nul
   if (typeof raw['modelName'] === 'string') profile.modelName = raw['modelName']
   if (typeof raw['cacheDir'] === 'string') profile.cacheDir = raw['cacheDir']
   if (typeof raw['baseDir'] === 'string') profile.baseDir = raw['baseDir']
+  if (typeof raw['device'] === 'string') profile.device = raw['device']
+  if (typeof raw['dtype'] === 'string') profile.dtype = raw['dtype']
 
   const maxFileSize = parseNumber(raw['maxFileSize'], 'maxFileSize', profileName)
   if (maxFileSize !== undefined && maxFileSize > 0) {

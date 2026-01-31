@@ -97,6 +97,8 @@ function resolveProfileFromEnv(): {
     maxDistance?: number
     grouping?: GroupingMode
     hybridWeight?: number
+    device?: string
+    dtype?: string
   }
   source: string
 } | null {
@@ -135,6 +137,15 @@ async function main(): Promise<void> {
       baseDir: profile?.baseDir || process.env['BASE_DIR'] || process.cwd(),
       maxFileSize:
         profile?.maxFileSize ?? Number.parseInt(process.env['MAX_FILE_SIZE'] || '104857600', 10), // 100MB
+    }
+
+    const device = profile?.device || process.env['RAG_DEVICE']
+    const dtype = profile?.dtype || process.env['RAG_DTYPE']
+    if (device) {
+      config.device = device
+    }
+    if (dtype) {
+      config.dtype = dtype
     }
 
     // Add quality filter settings only if defined

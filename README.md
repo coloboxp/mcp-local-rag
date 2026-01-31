@@ -108,6 +108,7 @@ Common options:
 ```
 npx mcp-local-rag ingest --path /Users/me/Desktop --extensions .pdf,.md
 npx mcp-local-rag ingest --path /Users/me/Desktop --exclude node_modules,dist
+npx mcp-local-rag ingest --path /Users/me/Desktop --device cuda --dtype fp16
 npx mcp-local-rag ingest --path /Users/me/Desktop --no-recursive --dry-run
 ```
 
@@ -161,6 +162,8 @@ npx mcp-local-rag ingest --path /Users/me/Desktop \
 
 If `default` exists and `RAG_PROFILE` is not set, it will be used.
 Use a separate `dbPath` per model so embeddings don’t get mixed.
+
+You can also add `device` and `dtype` in a profile to enable GPU acceleration (where supported).
 
 ### Ingesting Documents
 
@@ -374,6 +377,8 @@ apply the mcp-local-rag skill for optimal query formulation and result interpret
 | `MAX_FILE_SIZE` | `104857600` (100MB) | Maximum file size in bytes |
 | `MCP_LOCAL_RAG_PROFILES` | (not set) | Path to a JSON profiles config (multi-model support) |
 | `RAG_PROFILE` | (not set) | Profile name to use from profiles config |
+| `RAG_DEVICE` | (not set) | Device for embeddings (passed to Transformers.js pipeline) |
+| `RAG_DTYPE` | (not set) | Data type / quantization (passed to Transformers.js pipeline) |
 
 **Model choice tips:**
 - Multilingual docs → e.g., `onnx-community/embeddinggemma-300m-ONNX` (100+ languages)
@@ -382,6 +387,7 @@ apply the mcp-local-rag skill for optimal query formulation and result interpret
 
 ⚠️ Changing `MODEL_NAME` changes embedding dimensions. Delete `DB_PATH` and re-ingest after switching models.
 When using profiles, keep a separate `DB_PATH` per model.
+GPU support depends on your environment. Set `RAG_DEVICE` (or profile `device`) to enable it, and use `RAG_DTYPE` to control precision.
 
 ### Client-Specific Setup
 

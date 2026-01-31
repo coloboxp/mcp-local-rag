@@ -37,6 +37,10 @@ export interface RAGServerConfig {
   modelName: string
   /** Model cache directory */
   cacheDir: string
+  /** Device selection (optional) */
+  device?: string
+  /** Data type / quantization (optional) */
+  dtype?: string
   /** Document base directory */
   baseDir: string
   /** Maximum file size (100MB) */
@@ -206,11 +210,24 @@ export class RAGServer {
       vectorStoreConfig.hybridWeight = config.hybridWeight
     }
     this.vectorStore = new VectorStore(vectorStoreConfig)
-    this.embedder = new Embedder({
+    const embedderConfig = {
       modelPath: config.modelName,
       batchSize: 16,
       cacheDir: config.cacheDir,
-    })
+    } as {
+      modelPath: string
+      batchSize: number
+      cacheDir: string
+      device?: string
+      dtype?: string
+    }
+    if (config.device) {
+      embedderConfig.device = config.device
+    }
+    if (config.dtype) {
+      embedderConfig.dtype = config.dtype
+    }
+    this.embedder = new Embedder(embedderConfig)
     this.chunker = new SemanticChunker()
     this.parser = new DocumentParser({
       baseDir: config.baseDir,

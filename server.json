@@ -88,6 +88,20 @@
           "isRequired": false,
           "format": "string",
           "isSecret": false
+        },
+        {
+          "name": "RAG_DEVICE",
+          "description": "Device for embeddings (passed to Transformers.js pipeline)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "RAG_DTYPE",
+          "description": "Data type / quantization for embeddings (passed to Transformers.js pipeline)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ],
       "features": {

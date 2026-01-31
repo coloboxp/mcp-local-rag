@@ -30,6 +30,8 @@ interface Options {
   modelName?: string
   profile?: string
   profilesPath?: string
+  device?: string
+  dtype?: string
   maxFileSize?: number
   batchSize?: number
   recursive: boolean
@@ -97,6 +99,8 @@ Options:
   --model <name>            Embedding model (default: Xenova/all-MiniLM-L6-v2)
   --profile <name>          Profile name to load from profiles config
   --profiles <path>         Path to profiles JSON config
+  --device <name>           Device for embeddings (e.g., cpu, cuda, dml, webgpu)
+  --dtype <name>            Data type/quantization (e.g., fp32, fp16, q8, q4)
   --max-file-size <bytes>   Max file size in bytes (default: 104857600)
   --batch-size <n>          Embedding batch size (default: 8)
   --extensions <list>       Comma-separated extensions (e.g., .pdf,.md)
@@ -219,6 +223,28 @@ function parseArgs(args: string[]): Options {
           process.exit(1)
         }
         options.profilesPath = value
+        i++
+        break
+      }
+
+      case '--device': {
+        const value = args[i + 1]
+        if (!value) {
+          console.error('Error: --device requires a value')
+          process.exit(1)
+        }
+        options.device = value
+        i++
+        break
+      }
+
+      case '--dtype': {
+        const value = args[i + 1]
+        if (!value) {
+          console.error('Error: --dtype requires a value')
+          process.exit(1)
+        }
+        options.dtype = value
         i++
         break
       }
@@ -431,6 +457,8 @@ export async function run(args: string[]): Promise<void> {
     profile?.modelName ||
     process.env['MODEL_NAME'] ||
     'Xenova/all-MiniLM-L6-v2'
+  const device = options.device || profile?.device || process.env['RAG_DEVICE']
+  const dtype = options.dtype || profile?.dtype || process.env['RAG_DTYPE']
   const maxFileSize =
     options.maxFileSize ||
     profile?.maxFileSize ||
@@ -481,6 +509,8 @@ export async function run(args: string[]): Promise<void> {
       dbPath,
       cacheDir,
       modelName,
+      device,
+      dtype,
       recursive: options.recursive,
       includeHidden: options.includeHidden,
       extensions: options.extensions,
@@ -499,7 +529,20 @@ export async function run(args: string[]): Promise<void> {
   const vectorStore = new VectorStore({ dbPath, tableName: 'chunks' })
   await vectorStore.initialize()
 
-  const embedder = new Embedder({ modelPath: modelName, batchSize, cacheDir })
+  const embedderConfig = { modelPath: modelName, batchSize, cacheDir } as {
+    modelPath: string
+    batchSize: number
+    cacheDir: string
+    device?: string
+    dtype?: string
+  }
+  if (device) {
+    embedderConfig.device = device
+  }
+  if (dtype) {
+    embedderConfig.dtype = dtype
+  }
+  const embedder = new Embedder(embedderConfig)
   const chunker = new SemanticChunker()
 
   let existing = new Set<string>()
