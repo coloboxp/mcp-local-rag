@@ -3,6 +3,7 @@
 
 import { run as runBulkIngest } from './bin/ingest.js'
 import { run as runSkillsInstall } from './bin/install-skills.js'
+import { loadProfilesConfig, selectProfile } from './config/profiles.js'
 import { RAGServer } from './server/index.js'
 import type { GroupingMode } from './vectordb/index.js'
 
@@ -85,24 +86,69 @@ function parseHybridWeight(value: string | undefined): number | undefined {
   return parsed
 }
 
+function resolveProfileFromEnv(): {
+  name: string
+  profile: {
+    dbPath?: string
+    modelName?: string
+    cacheDir?: string
+    baseDir?: string
+    maxFileSize?: number
+    maxDistance?: number
+    grouping?: GroupingMode
+    hybridWeight?: number
+  }
+  source: string
+} | null {
+  const profilesPath = process.env['MCP_LOCAL_RAG_PROFILES']
+  const profileName = process.env['RAG_PROFILE']
+  if (!profilesPath) {
+    if (profileName) {
+      console.error('RAG_PROFILE is set but MCP_LOCAL_RAG_PROFILES is not. Ignoring profile.')
+    }
+    return null
+  }
+
+  const profilesConfig = loadProfilesConfig(profilesPath)
+  const selected = selectProfile(profilesConfig.profiles, profileName)
+  if (!selected) {
+    return null
+  }
+
+  console.error(`Using RAG profile "${selected.name}" from ${profilesConfig.source}`)
+  return { name: selected.name, profile: selected.profile, source: profilesConfig.source }
+}
+
 /**
  * Entry point - Start RAG MCP Server
  */
 async function main(): Promise<void> {
   try {
+    const profileSelection = resolveProfileFromEnv()
+    const profile = profileSelection?.profile
+
     // RAGServer configuration
     const config: ConstructorParameters<typeof RAGServer>[0] = {
-      dbPath: process.env['DB_PATH'] || './lancedb/',
-      modelName: process.env['MODEL_NAME'] || 'Xenova/all-MiniLM-L6-v2',
-      cacheDir: process.env['CACHE_DIR'] || './models/',
-      baseDir: process.env['BASE_DIR'] || process.cwd(),
-      maxFileSize: Number.parseInt(process.env['MAX_FILE_SIZE'] || '104857600', 10), // 100MB
+      dbPath: profile?.dbPath || process.env['DB_PATH'] || './lancedb/',
+      modelName: profile?.modelName || process.env['MODEL_NAME'] || 'Xenova/all-MiniLM-L6-v2',
+      cacheDir: profile?.cacheDir || process.env['CACHE_DIR'] || './models/',
+      baseDir: profile?.baseDir || process.env['BASE_DIR'] || process.cwd(),
+      maxFileSize:
+        profile?.maxFileSize ?? Number.parseInt(process.env['MAX_FILE_SIZE'] || '104857600', 10), // 100MB
     }
 
     // Add quality filter settings only if defined
-    const maxDistance = parseMaxDistance(process.env['RAG_MAX_DISTANCE'])
-    const grouping = parseGroupingMode(process.env['RAG_GROUPING'])
-    const hybridWeight = parseHybridWeight(process.env['RAG_HYBRID_WEIGHT'])
+    const maxDistance = parseMaxDistance(
+      profile?.maxDistance !== undefined
+        ? String(profile.maxDistance)
+        : process.env['RAG_MAX_DISTANCE']
+    )
+    const grouping = parseGroupingMode(profile?.grouping || process.env['RAG_GROUPING'])
+    const hybridWeight = parseHybridWeight(
+      profile?.hybridWeight !== undefined
+        ? String(profile.hybridWeight)
+        : process.env['RAG_HYBRID_WEIGHT']
+    )
     if (maxDistance !== undefined) {
       config.maxDistance = maxDistance
     }

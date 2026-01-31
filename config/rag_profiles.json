@@ -1,0 +1,14 @@
+{
+  "default": {
+    "modelName": "Xenova/all-MiniLM-L6-v2",
+    "dbPath": "./lancedb/"
+  },
+  "bge-large": {
+    "modelName": "Xenova/bge-large-en-v1.5",
+    "dbPath": "./lancedb-bge-large/"
+  },
+  "e5-base": {
+    "modelName": "Xenova/e5-base-v2",
+    "dbPath": "./lancedb-e5-base/"
+  }
+}

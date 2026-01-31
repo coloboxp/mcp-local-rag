@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto'
 import { stat } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { SemanticChunker } from '../chunker/index.js'
+import { type RagProfile, loadProfilesConfig, selectProfile } from '../config/profiles.js'
 import { Embedder } from '../embedder/index.js'
 import { DocumentParser } from '../parser/index.js'
 import { type VectorChunk, VectorStore } from '../vectordb/index.js'
@@ -27,6 +28,8 @@ interface Options {
   dbPath?: string
   cacheDir?: string
   modelName?: string
+  profile?: string
+  profilesPath?: string
   maxFileSize?: number
   batchSize?: number
   recursive: boolean
@@ -92,6 +95,8 @@ Options:
   --db-path <path>          LanceDB path (default: ./lancedb or DB_PATH)
   --cache-dir <path>        Model cache dir (default: ./models or CACHE_DIR)
   --model <name>            Embedding model (default: Xenova/all-MiniLM-L6-v2)
+  --profile <name>          Profile name to load from profiles config
+  --profiles <path>         Path to profiles JSON config
   --max-file-size <bytes>   Max file size in bytes (default: 104857600)
   --batch-size <n>          Embedding batch size (default: 8)
   --extensions <list>       Comma-separated extensions (e.g., .pdf,.md)
@@ -192,6 +197,28 @@ function parseArgs(args: string[]): Options {
           process.exit(1)
         }
         options.modelName = value
+        i++
+        break
+      }
+
+      case '--profile': {
+        const value = args[i + 1]
+        if (!value) {
+          console.error('Error: --profile requires a value')
+          process.exit(1)
+        }
+        options.profile = value
+        i++
+        break
+      }
+
+      case '--profiles': {
+        const value = args[i + 1]
+        if (!value) {
+          console.error('Error: --profiles requires a value')
+          process.exit(1)
+        }
+        options.profilesPath = value
         i++
         break
       }
@@ -368,20 +395,47 @@ export async function run(args: string[]): Promise<void> {
     process.env['MCP_LOCAL_RAG_PARSERS'] = options.parsers
   }
 
+  if (options.profilesPath) {
+    process.env['MCP_LOCAL_RAG_PROFILES'] = options.profilesPath
+  }
+
+  const profilesPath = options.profilesPath || process.env['MCP_LOCAL_RAG_PROFILES']
+  const profileName = options.profile || process.env['RAG_PROFILE']
+  let profile: RagProfile | undefined
+  if (profileName && !profilesPath) {
+    console.error('Error: --profile requires --profiles (or MCP_LOCAL_RAG_PROFILES)')
+    process.exit(1)
+  }
+  if (profilesPath) {
+    const profilesConfig = loadProfilesConfig(profilesPath)
+    const selected = selectProfile(profilesConfig.profiles, profileName)
+    if (selected) {
+      console.error(`Using RAG profile "${selected.name}" from ${profilesConfig.source}`)
+      profile = selected.profile
+    }
+  }
+
   const targetPath = resolve(options.path)
   const targetStats = await stat(targetPath).catch((error) => {
     console.error(`Error: Failed to access path ${targetPath}`)
     throw error
   })
 
-  const baseDir = options.baseDir || (targetStats.isDirectory() ? targetPath : dirname(targetPath))
+  const inferredBaseDir = targetStats.isDirectory() ? targetPath : dirname(targetPath)
+  const baseDir = options.baseDir || profile?.baseDir || inferredBaseDir
 
-  const dbPath = options.dbPath || process.env['DB_PATH'] || './lancedb/'
-  const cacheDir = options.cacheDir || process.env['CACHE_DIR'] || './models/'
-  const modelName = options.modelName || process.env['MODEL_NAME'] || 'Xenova/all-MiniLM-L6-v2'
+  const dbPath = options.dbPath || profile?.dbPath || process.env['DB_PATH'] || './lancedb/'
+  const cacheDir = options.cacheDir || profile?.cacheDir || process.env['CACHE_DIR'] || './models/'
+  const modelName =
+    options.modelName ||
+    profile?.modelName ||
+    process.env['MODEL_NAME'] ||
+    'Xenova/all-MiniLM-L6-v2'
   const maxFileSize =
-    options.maxFileSize || Number.parseInt(process.env['MAX_FILE_SIZE'] || '104857600', 10)
-  const batchSize = options.batchSize || 8
+    options.maxFileSize ||
+    profile?.maxFileSize ||
+    Number.parseInt(process.env['MAX_FILE_SIZE'] || '104857600', 10)
+  const batchSize = options.batchSize || profile?.batchSize || 8
 
   const parser = new DocumentParser({ baseDir, maxFileSize })
 
@@ -431,6 +485,7 @@ export async function run(args: string[]): Promise<void> {
       includeHidden: options.includeHidden,
       extensions: options.extensions,
       excludes: options.excludes,
+      profile: profileName || (profile ? 'default' : undefined),
     }
     if (options.json) {
       console.log(JSON.stringify(summary, null, 2))

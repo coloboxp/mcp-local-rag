@@ -7,3 +7,4 @@
 - Add custom parser config support and a sample parser.
 - Add a companion CLI for bulk ingest to avoid MCP tool timeouts.
 - Skip common dependency/build directories by default during directory scans (MCP + CLI).
+- Add multi-model profiles to switch DB/model settings for MCP and CLI.

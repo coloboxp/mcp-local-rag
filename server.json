@@ -74,6 +74,20 @@
           "isRequired": false,
           "format": "string",
           "isSecret": false
+        },
+        {
+          "name": "MCP_LOCAL_RAG_PROFILES",
+          "description": "Path to a JSON profiles config (multi-model support)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "RAG_PROFILE",
+          "description": "Profile name to use from profiles config",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ],
       "features": {

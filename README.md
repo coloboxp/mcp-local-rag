@@ -119,6 +119,49 @@ Directory scans also skip common dependency/build folders by default (applies to
 Use `--exclude` to add more; you can still ingest a specific file inside excluded folders by passing its path.
 Custom parsers work here too: set `MCP_LOCAL_RAG_PARSERS` or pass `--parsers` to the CLI.
 
+### Profiles (multi-model)
+
+If you want to switch between models without rewriting env vars, use a profiles JSON file.
+You can start with `config/rag_profiles.json` from this repo.
+
+Example:
+
+```json
+{
+  "default": {
+    "modelName": "Xenova/all-MiniLM-L6-v2",
+    "dbPath": "./lancedb/"
+  },
+  "bge-large": {
+    "modelName": "Xenova/bge-large-en-v1.5",
+    "dbPath": "./lancedb-bge-large/"
+  },
+  "e5-base": {
+    "modelName": "Xenova/e5-base-v2",
+    "dbPath": "./lancedb-e5-base/"
+  }
+}
+```
+
+MCP config:
+
+```json
+{
+  "MCP_LOCAL_RAG_PROFILES": "/path/to/rag_profiles.json",
+  "RAG_PROFILE": "bge-large"
+}
+```
+
+CLI:
+
+```bash
+npx mcp-local-rag ingest --path /Users/me/Desktop \
+  --profiles /path/to/rag_profiles.json --profile bge-large
+```
+
+If `default` exists and `RAG_PROFILE` is not set, it will be used.
+Use a separate `dbPath` per model so embeddings don’t get mixed.
+
 ### Ingesting Documents
 
 ```
@@ -329,6 +372,8 @@ apply the mcp-local-rag skill for optimal query formulation and result interpret
 | `CACHE_DIR` | `./models/` | Model cache directory |
 | `MODEL_NAME` | `Xenova/all-MiniLM-L6-v2` | HuggingFace model ID ([available models](https://huggingface.co/models?library=transformers.js&pipeline_tag=feature-extraction)) |
 | `MAX_FILE_SIZE` | `104857600` (100MB) | Maximum file size in bytes |
+| `MCP_LOCAL_RAG_PROFILES` | (not set) | Path to a JSON profiles config (multi-model support) |
+| `RAG_PROFILE` | (not set) | Profile name to use from profiles config |
 
 **Model choice tips:**
 - Multilingual docs → e.g., `onnx-community/embeddinggemma-300m-ONNX` (100+ languages)
@@ -336,6 +381,7 @@ apply the mcp-local-rag skill for optimal query formulation and result interpret
 - Code repositories → default often suffices; keyword boost matters more (or `jinaai/jina-embeddings-v2-base-code`)
 
 ⚠️ Changing `MODEL_NAME` changes embedding dimensions. Delete `DB_PATH` and re-ingest after switching models.
+When using profiles, keep a separate `DB_PATH` per model.
 
 ### Client-Specific Setup
 
