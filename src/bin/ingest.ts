@@ -543,6 +543,14 @@ export async function run(args: string[]): Promise<void> {
     embedderConfig.dtype = dtype
   }
   const embedder = new Embedder(embedderConfig)
+  try {
+    await embedder.ensureInitialized()
+  } catch (error) {
+    console.error(
+      'Failed to initialize embedding model. Aborting ingest to avoid repeated failures.'
+    )
+    throw error
+  }
   const chunker = new SemanticChunker()
 
   let existing = new Set<string>()

@@ -104,7 +104,7 @@ export class Embedder {
    * Ensure model is initialized (lazy initialization)
    * This method is called automatically by embed() and embedBatch()
    */
-  private async ensureInitialized(): Promise<void> {
+  async ensureInitialized(): Promise<void> {
     // Already initialized
     if (this.model) {
       return
